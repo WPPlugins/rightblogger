@@ -1,0 +1,490 @@
+/**
+ * RightBlogger Connect - Admin Styles
+ */
+
+.rightblogger-settings {
+    max-width: 800px;
+    margin: 20px auto;
+}
+
+.rightblogger-settings h1 {
+    margin-bottom: 20px;
+}
+
+/* Card styles */
+.rightblogger-card {
+    background: #fff;
+    border: 1px solid #c3c4c7;
+    border-radius: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: box-shadow 0.2s ease;
+}
+
+.rightblogger-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.rightblogger-header {
+    background: linear-gradient(135deg, #10141E 0%, #1a1f2e 50%, #10141E 100%);
+    color: #fff;
+    padding: 32px 24px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+}
+
+/* Gradient accent line */
+.rightblogger-header::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #9257F7 0%, #6AD9FE 50%, #5046E5 100%);
+}
+
+.rightblogger-logo {
+    width: 200px;
+    height: auto;
+    margin-bottom: 16px;
+}
+
+.rightblogger-header h2 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.rightblogger-content {
+    padding: 24px;
+}
+
+.rightblogger-description {
+    font-size: 15px;
+    color: #50575e;
+    margin-bottom: 24px;
+    line-height: 1.6;
+}
+
+/* Status styles */
+.rightblogger-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 6px;
+    margin-bottom: 20px;
+}
+
+.rightblogger-status-connected {
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+}
+
+.rightblogger-status-connected .dashicons {
+    color: #28a745;
+    font-size: 24px;
+    width: 24px;
+    height: 24px;
+    margin-top: 2px;
+}
+
+.rightblogger-status-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.rightblogger-status-info strong {
+    font-size: 16px;
+    color: #155724;
+}
+
+.rightblogger-project-name,
+.rightblogger-connected-at {
+    font-size: 13px;
+    color: #155724;
+    opacity: 0.8;
+}
+
+/* Features list */
+.rightblogger-features {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.rightblogger-feature {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    background: #f8f9fa;
+    border: 1px solid #e9ecef;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1d2327;
+}
+
+.rightblogger-feature > .dashicons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 8px;
+    font-size: 18px;
+    line-height: 36px;
+}
+
+/* Individual feature icon colors using brand palette */
+.rightblogger-feature:nth-child(1) > .dashicons {
+    background: rgba(146, 87, 247, 0.12);
+    color: #9257F7;
+}
+
+.rightblogger-feature:nth-child(2) > .dashicons {
+    background: rgba(106, 217, 254, 0.15);
+    color: #0891b2;
+}
+
+.rightblogger-feature:nth-child(3) > .dashicons {
+    background: rgba(80, 70, 229, 0.12);
+    color: #5046E5;
+}
+
+.rightblogger-feature:nth-child(4) > .dashicons {
+    background: rgba(234, 88, 11, 0.12);
+    color: #EA580B;
+}
+
+/* SEO Feature with subtitle */
+.rightblogger-feature-seo {
+    align-items: flex-start;
+}
+
+.rightblogger-feature-seo > .dashicons:first-child {
+    margin-top: 2px;
+}
+
+.rightblogger-feature-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.rightblogger-feature-subtitle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 400;
+    color: #00a32a;
+}
+
+.rightblogger-feature-subtitle .dashicons {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    font-size: 14px;
+    background: none;
+    color: inherit;
+    line-height: 1;
+    border-radius: 0;
+    padding: 0;
+    display: inline-block;
+}
+
+.rightblogger-feature-subtitle .dashicons::before {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+}
+
+.rightblogger-feature-subtitle-inactive {
+    color: #72777c;
+}
+
+/* Actions */
+.rightblogger-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.rightblogger-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 9999px !important;
+    padding: 8px 24px !important;
+    min-height: 44px !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease !important;
+}
+
+.rightblogger-actions .button-primary {
+    background: linear-gradient(135deg, #5046E5 0%, #6366f1 100%) !important;
+    border-color: #5046E5 !important;
+    box-shadow: 0 2px 8px rgba(80, 70, 229, 0.25) !important;
+}
+
+.rightblogger-actions .button-primary:hover,
+.rightblogger-actions .button-primary:focus {
+    background: linear-gradient(135deg, #4338ca 0%, #5046E5 100%) !important;
+    border-color: #4338ca !important;
+    box-shadow: 0 2px 8px rgba(80, 70, 229, 0.25) !important;
+}
+
+.rightblogger-actions .button .dashicons {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+    line-height: 1;
+}
+
+.rightblogger-actions .button-secondary {
+    background: #fff !important;
+    border-color: #c3c4c7 !important;
+    color: #1d2327 !important;
+}
+
+.rightblogger-actions .button-secondary:hover {
+    background: #f6f7f7 !important;
+    border-color: #8c8f94 !important;
+}
+
+.rightblogger-disconnect-row {
+    margin: 16px 0 0;
+    font-size: 13px;
+    text-align: right;
+}
+
+.rightblogger-settings .rightblogger-disconnect-link {
+    color: #b32d2e;
+    text-decoration: none;
+    box-shadow: none;
+}
+
+.rightblogger-settings .rightblogger-disconnect-link:hover,
+.rightblogger-settings .rightblogger-disconnect-link:focus {
+    color: #8a1f20;
+    text-decoration: underline;
+}
+
+.rightblogger-plugin-version {
+    color: #646970;
+    font-size: 12px;
+}
+
+/* Note */
+.rightblogger-note {
+    margin-top: 16px;
+    font-size: 13px;
+    color: #646970;
+}
+
+.rightblogger-note a {
+    color: #0073aa;
+    text-decoration: none;
+}
+
+.rightblogger-note a:hover {
+    text-decoration: underline;
+}
+
+/* SEO Status */
+.rightblogger-seo-status {
+    background: #f6f7f7;
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 20px;
+    margin-top: 20px;
+}
+
+.rightblogger-seo-status h4 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.rightblogger-seo-detected,
+.rightblogger-seo-not-detected {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.rightblogger-seo-detected {
+    color: #00a32a;
+}
+
+.rightblogger-seo-detected .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.rightblogger-seo-not-detected {
+    color: #72777c;
+}
+
+.rightblogger-seo-not-detected .dashicons {
+    font-size: 20px;
+    width: 20px;
+    height: 20px;
+}
+
+.rightblogger-seo-status .description {
+    font-size: 13px;
+    color: #646970;
+    margin-left: 28px;
+}
+
+/* Help card */
+.rightblogger-help {
+    padding: 24px;
+}
+
+.rightblogger-help h3 {
+    margin: 0 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1d2327;
+}
+
+.rightblogger-help ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rightblogger-help li {
+    margin: 0;
+}
+
+.rightblogger-help li a {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    color: #1d2327;
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    width: 100%;
+}
+
+.rightblogger-help li a:hover {
+    background: #f6f7f7;
+    color: #5046E5;
+    transform: translateX(4px);
+}
+
+.rightblogger-help li .dashicons {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: #646970;
+    transition: color 0.2s ease;
+}
+
+.rightblogger-help li a:hover .dashicons {
+    color: #5046E5;
+}
+
+/* Responsive */
+@media screen and (max-width: 782px) {
+    .rightblogger-settings {
+        margin: 10px;
+    }
+    
+    .rightblogger-header {
+        padding: 24px 20px;
+    }
+    
+    .rightblogger-logo {
+        width: 160px;
+    }
+    
+    .rightblogger-header h2 {
+        font-size: 20px;
+    }
+    
+    .rightblogger-content {
+        padding: 20px 16px;
+    }
+    
+    .rightblogger-features {
+        grid-template-columns: 1fr;
+    }
+    
+    .rightblogger-feature {
+        padding: 14px;
+    }
+    
+    .rightblogger-actions {
+        flex-direction: column;
+    }
+    
+    .rightblogger-actions .button {
+        width: 100%;
+        justify-content: center;
+    }
+    
+    .rightblogger-help li a {
+        padding: 12px;
+    }
+}
+
+/* Smooth transitions for all interactive elements */
+* {
+    -webkit-tap-highlight-color: transparent;
+}
+
+
+/* Tool Embed Block enable/disable toggle (settings page).
+   Inner padding comes from .rightblogger-content (matching the other cards);
+   these rules just normalize the heading/description/toggle spacing. */
+.rightblogger-block-card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #1d2327;
+}
+.rightblogger-block-card .description {
+    margin: 0 0 16px;
+    font-size: 13px;
+    color: #646970;
+    line-height: 1.6;
+}
+.rightblogger-block-settings {
+    margin: 0;
+}
+.rightblogger-block-settings .rightblogger-toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    margin: 0 0 20px;
+}
+.rightblogger-block-settings .rightblogger-toggle-row input[type="checkbox"] {
+    margin: 0;
+}
+/* submit_button() with $wrap=false outputs a bare button; kill stray margins. */
+.rightblogger-block-settings .button {
+    margin: 0;
+}
