@@ -3,7 +3,7 @@
  * Plugin Name: RightBlogger
  * Plugin URI: https://rightblogger.com/wordpress
  * Description: Connect your WordPress site to RightBlogger to publish AI-generated content directly.
- * Version: 1.6.2
+ * Version: 1.6.3
  * Author: RightBlogger
  * Author URI: https://rightblogger.com
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('RIGHTBLOGGER_VERSION', '1.6.2');
+define('RIGHTBLOGGER_VERSION', '1.6.3');
 define('RIGHTBLOGGER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RIGHTBLOGGER_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -66,11 +66,15 @@ class RightBlogger_Connect {
     // unaffected so disabling never breaks live pages.
     const OPTION_BLOCK_ENABLED = 'rightblogger_studio_block_enabled';
 
+    // Per-user (per-site on multisite) token that rides on the connect
+    // return_url beside the nonce. See handle_callback() for why.
+    const USER_OPTION_CONNECT_STATE = 'rightblogger_connect_state';
+
     /**
      * Instance
      */
     private static $instance = null;
-    
+
     /**
      * Get instance
      */
@@ -322,7 +326,14 @@ class RightBlogger_Connect {
         // an admin clicks could store a connection key the sender chose, and
         // that key unlocks the publish endpoints, which save unfiltered HTML.
         $nonce = isset($_GET['_wpnonce']) ? sanitize_text_field(wp_unslash($_GET['_wpnonce'])) : '';
-        if (!wp_verify_nonce($nonce, 'rightblogger_callback')) {
+        $state = isset($_GET['rb_state']) ? sanitize_text_field(wp_unslash($_GET['rb_state'])) : '';
+        // The nonce is bound to the login session that clicked Connect, so a
+        // site that makes the admin log in again on the way back (cookie
+        // hardening, an expired session) fails it on a genuine connection and
+        // RightBlogger is left holding a key the site never saved. The state
+        // token is bound to the user instead and survives a re-login. Either
+        // proves this admin started the flow; a forged link carries neither.
+        if (!wp_verify_nonce($nonce, 'rightblogger_callback') && !$this->connect_state_matches($state)) {
             add_settings_error(
                 'rightblogger_messages',
                 'rightblogger_error',
@@ -331,7 +342,9 @@ class RightBlogger_Connect {
             );
             return;
         }
-        
+        // One use: a return_url left in history can't connect the site later.
+        delete_user_option(get_current_user_id(), self::USER_OPTION_CONNECT_STATE);
+
         $status = sanitize_text_field(wp_unslash($_GET['status']));
         
         if ($status === 'connected') {
@@ -564,6 +577,38 @@ class RightBlogger_Connect {
         }
         // Format: rbwp_64hexchars
         return (bool) preg_match('/^rbwp_[a-f0-9]{64}$/', $key);
+    }
+
+    /**
+     * The current user's connect state token, minted on demand. Reused while it
+     * has an hour left, so two open settings tabs agree and a click is never
+     * minutes from expiry, then rotated. handle_callback() deletes it on use.
+     */
+    private function connect_state_token() {
+        $user_id = get_current_user_id();
+        $state = get_user_option(self::USER_OPTION_CONNECT_STATE, $user_id);
+        if (!is_array($state) || empty($state['token']) || empty($state['expires'])
+            || (int) $state['expires'] - time() < HOUR_IN_SECONDS) {
+            $state = array(
+                'token'   => wp_generate_password(32, false),
+                'expires' => time() + DAY_IN_SECONDS,
+            );
+            update_user_option($user_id, self::USER_OPTION_CONNECT_STATE, $state);
+        }
+        return $state['token'];
+    }
+
+    /**
+     * Whether $token is the current user's unexpired connect state token.
+     */
+    private function connect_state_matches($token) {
+        if (!is_string($token) || $token === '') {
+            return false;
+        }
+        $state = get_user_option(self::USER_OPTION_CONNECT_STATE, get_current_user_id());
+        return is_array($state) && !empty($state['token']) && !empty($state['expires'])
+            && (int) $state['expires'] > time()
+            && hash_equals((string) $state['token'], $token);
     }
     
     /**
@@ -1139,11 +1184,14 @@ class RightBlogger_Connect {
             : __('Connected', 'rightblogger');
 
         // Build connect URL. RightBlogger appends the connection params to
-        // return_url and keeps its existing query, so the nonce comes back with
-        // them and handle_callback() can tell this admin started the flow.
+        // return_url and keeps its existing query, so the nonce and state token
+        // come back with them and handle_callback() can tell this admin started
+        // the flow.
         $return_url = add_query_arg(
-            '_wpnonce',
-            wp_create_nonce('rightblogger_callback'),
+            array(
+                '_wpnonce' => wp_create_nonce('rightblogger_callback'),
+                'rb_state' => $this->connect_state_token(),
+            ),
             admin_url('options-general.php?page=rightblogger')
         );
         $connect_url = add_query_arg(

@@ -4,7 +4,7 @@ Tags: ai writer, autoblogging, seo, internal links, content automation
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.2
+Stable tag: 1.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -113,6 +113,9 @@ No data is sent to RightBlogger until you explicitly connect your site. Disconne
 This service is provided by RightBlogger: [Terms of Service](https://rightblogger.com/terms), [Privacy Policy](https://rightblogger.com/privacy-policy).
 
 == Changelog ==
+
+= 1.6.3 =
+* Fixed: Connecting no longer fails with "Security check failed" and leaves the site unconnected when WordPress asks you to log in again on the way back from RightBlogger.
 
 = 1.6.2 =
 * Changed: Plugin updates now come from WordPress.org.

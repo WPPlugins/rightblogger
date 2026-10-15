@@ -28,3 +28,7 @@ delete_transient('rightblogger_update_check');
 delete_transient('rightblogger_studio_tools');
 delete_transient('rightblogger_conn_status');
 
+// Connect state tokens are user options, stored per site under the blog prefix.
+global $wpdb;
+delete_metadata('user', 0, $wpdb->get_blog_prefix() . 'rightblogger_connect_state', '', true);
+
