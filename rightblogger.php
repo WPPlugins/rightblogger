@@ -3,7 +3,7 @@
  * Plugin Name: RightBlogger
  * Plugin URI: https://rightblogger.com/wordpress
  * Description: Connect your WordPress site to RightBlogger to publish AI-generated content directly.
- * Version: 1.6.3
+ * Version: 1.6.4
  * Author: RightBlogger
  * Author URI: https://rightblogger.com
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('RIGHTBLOGGER_VERSION', '1.6.3');
+define('RIGHTBLOGGER_VERSION', '1.6.4');
 define('RIGHTBLOGGER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RIGHTBLOGGER_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -1866,6 +1866,7 @@ class RightBlogger_Connect {
             // post_content renders). The agent refuses body edits when set.
             'page_builder'  => $this->detect_page_builder($post->ID),
             'managed_by_rightblogger' => (bool) get_post_meta($post->ID, '_rightblogger_managed', true),
+            'featured_image' => get_the_post_thumbnail_url($post->ID, 'full') ?: null,
         ));
     }
 
@@ -1886,6 +1887,8 @@ class RightBlogger_Connect {
      *   - focus_keyword    (SEO focus keyphrase)
      *   - categories       (array of term IDs, replaces current set when provided)
      *   - tags             (array of term IDs, replaces current set when provided)
+     *   - featured_image_url (RightBlogger-hosted image, set as the featured image)
+     *   - featured_image_alt (alt text for that image)
      *
      * URL param: id (required, the post ID to update)
      */
@@ -1919,7 +1922,7 @@ class RightBlogger_Connect {
         $touchable_keys = array(
             'content', 'title', 'excerpt', 'slug', 'status',
             'meta_title', 'meta_description', 'focus_keyword',
-            'categories', 'tags',
+            'categories', 'tags', 'featured_image_url',
         );
         $has_change = false;
         foreach ($touchable_keys as $key) {
@@ -1934,6 +1937,24 @@ class RightBlogger_Connect {
                 __('Request body must include at least one updatable field', 'rightblogger'),
                 array('status' => 400)
             );
+        }
+
+        // Featured image first: it is the step most likely to fail (download,
+        // allowed hosts), and failing before any other write leaves the post untouched.
+        $featured_image_id = null;
+        if (array_key_exists('featured_image_url', $params)) {
+            $featured_image_id = $this->set_featured_image_from_url(
+                $post_id,
+                (string) $params['featured_image_url'],
+                isset($params['featured_image_alt']) ? (string) $params['featured_image_alt'] : ''
+            );
+            if (!$featured_image_id) {
+                return new WP_Error(
+                    'featured_image_failed',
+                    __('Could not set the featured image. It must be a RightBlogger-hosted image that can be downloaded.', 'rightblogger'),
+                    array('status' => 400)
+                );
+            }
         }
 
         $post_data = array('ID' => $post_id);
@@ -2028,6 +2049,10 @@ class RightBlogger_Connect {
             'post_content_saved' => $post->post_content,
             'page_builder'       => $this->detect_page_builder($post_id),
         );
+
+        if ($featured_image_id) {
+            $response['featured_image_id'] = (int) $featured_image_id;
+        }
 
         if (!empty($seo_saved_for)) {
             $response['seo'] = array(
