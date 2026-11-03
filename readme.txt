@@ -4,7 +4,7 @@ Tags: ai writer, autoblogging, seo, internal links, content automation
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.6.4
+Stable tag: 1.6.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,6 +31,8 @@ Site Agent audits your published posts on a regular schedule and fixes what it f
 * Refreshes outdated years in post titles
 
 Pick Ask Approval, Smart or Fully Automatic mode to decide how much it applies on its own, or give it plain-language tasks. Every change can be undone for 30 days.
+
+Turn on the optional Site Agent box (Settings → RightBlogger) to approve or dismiss its edits, see this week's changes and add tasks from your WordPress Dashboard.
 
 **Also included**
 
@@ -96,6 +98,11 @@ Edit any post or page with the block editor, add the "RightBlogger Tool" block (
 
 The plugin auto-detects Yoast SEO, Rank Math, All in One SEO (AIOSEO), SEOPress, The SEO Framework, and Squirrly SEO. When connected, RightBlogger writes the meta title, description, and focus keyphrase to whichever plugin you have active. The SEO Framework does not have a focus keyphrase field, so only title and description are written there. Squirrly stores SEO data in its own table rather than post meta, so RightBlogger writes through Squirrly's snippet model and preserves any Open Graph / Twitter values you've already set. Open Graph and Twitter card output is otherwise left to your SEO plugin's defaults.
 
+== Screenshots ==
+
+1. Pick the RightBlogger project for this site. The plugin connects with a site-specific key, so no WordPress password is shared.
+2. Settings → RightBlogger once connected, with your SEO plugin detected so posts arrive with their meta title and description set.
+
 == External Services ==
 
 This plugin connects your WordPress site to the RightBlogger platform (rightblogger.com), which is required for its core purpose: publishing content you create in RightBlogger to your WordPress site.
@@ -106,6 +113,7 @@ What it does and what data is involved:
 * **Post status updates:** when a post RightBlogger published changes status (published, scheduled, trashed), the plugin sends RightBlogger the post ID, URL, title and new status so your RightBlogger dashboard stays in sync.
 * **Account details:** while connected, the plugin checks the connection and loads your account's branding and Tool Studio tool list from rightblogger.com.
 * **Tool Studio embeds (optional):** these render only when you insert one of your own tools with the block editor; nothing loads on sites that have not done so. When a page with the block is viewed, the tool loads from rightblogger.com so visitors can use it. The visitor's browser requests the embed from rightblogger.com, which receives standard request data (IP address, user agent) as with any embedded third-party content.
+* **Site Agent Dashboard box (optional, off by default):** when an administrator turns it on and opens the Dashboard, the plugin loads the Site Agent's pending edits and this week's changes from rightblogger.com. Clicking Approve, Dismiss or Add task sends that choice (and the task text) to RightBlogger, and an approved edit is then written to the post through the same connection used for publishing.
 * **IndexNow:** the post status update includes your site's IndexNow key, and on paid plans RightBlogger uses it to notify IndexNow search engines of the post's URL. The plugin serves the key file at `/{key}.txt` so those search engines can verify it.
 
 No data is sent to RightBlogger until you explicitly connect your site. Disconnecting or uninstalling removes the stored keys.
@@ -113,6 +121,10 @@ No data is sent to RightBlogger until you explicitly connect your site. Disconne
 This service is provided by RightBlogger: [Terms of Service](https://rightblogger.com/terms), [Privacy Policy](https://rightblogger.com/privacy-policy).
 
 == Changelog ==
+
+= 1.6.5 =
+* New: An optional Site Agent box on your WordPress Dashboard. It lists the edits waiting for your review with Approve and Dismiss buttons, shows the changes made this week, and lets you add a task. Turn it on under Settings > RightBlogger. Only administrators see it.
+* Fixed: Saving the plugin settings showed "Settings saved." twice.
 
 = 1.6.4 =
 * New: RightBlogger can see and change the featured image of a post that is already on your site, not only when it first publishes the post.

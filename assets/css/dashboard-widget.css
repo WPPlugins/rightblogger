@@ -1,0 +1,48 @@
+/* Site Agent box on the wp-admin Dashboard. Scoped to the widget id. */
+#rightblogger_agent .rightblogger-agent-heading {
+    font-size: 13px;
+    font-weight: 600;
+    margin: 16px 0 8px;
+}
+#rightblogger_agent .rightblogger-agent-heading:first-child,
+#rightblogger_agent .notice + .rightblogger-agent-heading {
+    margin-top: 0;
+}
+#rightblogger_agent .notice {
+    margin: 0 0 12px;
+}
+#rightblogger_agent .rightblogger-agent-muted {
+    color: #646970;
+}
+#rightblogger_agent .rightblogger-agent-list {
+    margin: 0;
+}
+#rightblogger_agent .rightblogger-agent-item {
+    border-bottom: 1px solid #f0f0f1;
+    margin: 0;
+    padding: 8px 0;
+}
+#rightblogger_agent .rightblogger-agent-title {
+    font-weight: 500;
+}
+#rightblogger_agent .rightblogger-agent-summary {
+    margin: 4px 0 8px;
+}
+#rightblogger_agent .rightblogger-agent-actions {
+    margin: 0;
+}
+#rightblogger_agent .rightblogger-agent-recent {
+    list-style: disc;
+    margin: 0 0 0 18px;
+}
+#rightblogger_agent .rightblogger-agent-task {
+    display: flex;
+    gap: 6px;
+}
+#rightblogger_agent .rightblogger-agent-task input {
+    flex: 1;
+    min-width: 0;
+}
+#rightblogger_agent .rightblogger-agent-footer {
+    margin: 16px 0 0;
+}

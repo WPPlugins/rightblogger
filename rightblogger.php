@@ -3,7 +3,7 @@
  * Plugin Name: RightBlogger
  * Plugin URI: https://rightblogger.com/wordpress
  * Description: Connect your WordPress site to RightBlogger to publish AI-generated content directly.
- * Version: 1.6.4
+ * Version: 1.6.5
  * Author: RightBlogger
  * Author URI: https://rightblogger.com
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('RIGHTBLOGGER_VERSION', '1.6.4');
+define('RIGHTBLOGGER_VERSION', '1.6.5');
 define('RIGHTBLOGGER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RIGHTBLOGGER_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -66,6 +66,12 @@ class RightBlogger_Connect {
     // unaffected so disabling never breaks live pages.
     const OPTION_BLOCK_ENABLED = 'rightblogger_studio_block_enabled';
 
+    // Admin toggle: the Site Agent box on the wp-admin Dashboard. Defaults OFF;
+    // an admin opts in from the settings page. Its data is cached briefly in
+    // TRANSIENT_AGENT_WIDGET so the Dashboard never waits on RightBlogger twice.
+    const OPTION_DASHBOARD_WIDGET = 'rightblogger_dashboard_widget_enabled';
+    const TRANSIENT_AGENT_WIDGET = 'rightblogger_agent_widget';
+
     // Per-user (per-site on multisite) token that rides on the connect
     // return_url beside the nonce. See handle_callback() for why.
     const USER_OPTION_CONNECT_STATE = 'rightblogger_connect_state';
@@ -103,6 +109,10 @@ class RightBlogger_Connect {
         // Editor script is enqueued separately (not via the block's editor_script
         // arg) so we can gate it on availability — see enqueue_block_editor_assets_maybe().
         add_action('enqueue_block_editor_assets', array($this, 'enqueue_block_editor_assets_maybe'));
+
+        // Opt-in Site Agent box on the wp-admin Dashboard
+        add_action('wp_dashboard_setup', array($this, 'register_dashboard_widget'));
+        add_action('wp_ajax_rightblogger_agent_widget', array($this, 'ajax_agent_widget'));
         
         // Show admin notice if not connected
         add_action('admin_notices', array($this, 'show_connection_notice'));
@@ -467,6 +477,7 @@ class RightBlogger_Connect {
         // account never shows the previous account's tools in the block.
         delete_transient(self::TRANSIENT_STUDIO_TOOLS);
         delete_transient(self::TRANSIENT_CONN_STATUS);
+        delete_transient(self::TRANSIENT_AGENT_WIDGET);
         
         // Reset the notice dismissed flag so it shows again
         delete_option('rightblogger_notice_dismissed');
@@ -1219,11 +1230,8 @@ class RightBlogger_Connect {
         <div class="wrap rightblogger-settings">
             <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
             
+            <?php // WordPress prints its own "Settings saved." on Settings pages; a second one here showed it twice. ?>
             <?php settings_errors('rightblogger_messages'); ?>
-
-            <?php if (!empty($_GET['settings-updated'])) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only, set by options.php after its own nonce check ?>
-                <div class="notice notice-success is-dismissible"><p><?php esc_html_e('Settings saved.', 'rightblogger'); ?></p></div>
-            <?php endif; ?>
 
             <div class="rightblogger-card">
                 <div class="rightblogger-header">
@@ -1451,17 +1459,25 @@ class RightBlogger_Connect {
             <?php if ($is_connected && !$is_stale) : ?>
             <div class="rightblogger-card rightblogger-block-card">
                 <div class="rightblogger-content">
-                    <h3><?php esc_html_e('Tool Embed Block', 'rightblogger'); ?></h3>
-                    <p class="description">
-                        <?php esc_html_e('Controls whether the editor block for embedding interactive tools is available when editing posts and pages. Turning it off hides the block from the inserter. Tools already embedded in existing content keep working.', 'rightblogger'); ?>
-                    </p>
+                    <h3><?php esc_html_e('Features', 'rightblogger'); ?></h3>
+                    <?php // One form for every option in the group: options.php resets any registered option a form leaves out. ?>
                     <form method="post" action="options.php" class="rightblogger-block-settings">
                         <?php settings_fields('rightblogger_settings'); ?>
+                        <p class="description">
+                            <?php esc_html_e('Controls whether the editor block for embedding interactive tools is available when editing posts and pages. Turning it off hides the block from the inserter. Tools already embedded in existing content keep working.', 'rightblogger'); ?>
+                        </p>
                         <label class="rightblogger-toggle-row">
                             <input type="checkbox" name="<?php echo esc_attr(self::OPTION_BLOCK_ENABLED); ?>" value="1" <?php checked($this->is_studio_block_enabled()); ?> />
                             <?php esc_html_e('Enable the tool embed block in the editor', 'rightblogger'); ?>
                         </label>
-                        <?php submit_button(__('Save Block Setting', 'rightblogger'), 'secondary', 'submit', false); ?>
+                        <p class="description">
+                            <?php esc_html_e('Shows Site Agent on your WordPress Dashboard: edits waiting for your review, with Approve and Dismiss, plus the changes it made this week. Only administrators see it.', 'rightblogger'); ?>
+                        </p>
+                        <label class="rightblogger-toggle-row">
+                            <input type="checkbox" name="<?php echo esc_attr(self::OPTION_DASHBOARD_WIDGET); ?>" value="1" <?php checked($this->is_dashboard_widget_enabled()); ?> />
+                            <?php esc_html_e('Show Site Agent on the Dashboard', 'rightblogger'); ?>
+                        </label>
+                        <?php submit_button(__('Save Settings', 'rightblogger'), 'secondary', 'submit', false); ?>
                     </form>
                 </div>
             </div>
@@ -2562,6 +2578,16 @@ class RightBlogger_Connect {
                 'show_in_rest'      => false,
             )
         );
+        register_setting(
+            'rightblogger_settings',
+            self::OPTION_DASHBOARD_WIDGET,
+            array(
+                'type'              => 'boolean',
+                'default'           => false,
+                'sanitize_callback' => array($this, 'sanitize_checkbox'),
+                'show_in_rest'      => false,
+            )
+        );
     }
 
     /**
@@ -2578,6 +2604,276 @@ class RightBlogger_Connect {
      */
     public function is_studio_block_enabled() {
         return (bool) get_option(self::OPTION_BLOCK_ENABLED, true);
+    }
+
+    /**
+     * Whether the admin turned on the Site Agent Dashboard box. Defaults OFF.
+     */
+    public function is_dashboard_widget_enabled() {
+        return (bool) get_option(self::OPTION_DASHBOARD_WIDGET, false);
+    }
+
+    /**
+     * Register the Site Agent box on the wp-admin Dashboard. Admins only:
+     * Approve edits the live site, the same trust level as this settings page.
+     */
+    public function register_dashboard_widget() {
+        if (!$this->is_dashboard_widget_enabled() || !$this->is_connected() || !current_user_can('manage_options')) {
+            return;
+        }
+
+        wp_add_dashboard_widget(
+            'rightblogger_agent',
+            /* translators: %s: Brand name, RightBlogger or the connected agency's name. */
+            sprintf(__('%s Site Agent', 'rightblogger'), $this->get_menu_label()),
+            array($this, 'render_dashboard_widget')
+        );
+
+        wp_enqueue_style(
+            'rightblogger-dashboard-widget',
+            RIGHTBLOGGER_PLUGIN_URL . 'assets/css/dashboard-widget.css',
+            array(),
+            RIGHTBLOGGER_VERSION
+        );
+        wp_enqueue_script(
+            'rightblogger-dashboard-widget',
+            RIGHTBLOGGER_PLUGIN_URL . 'assets/js/dashboard-widget.js',
+            array(),
+            RIGHTBLOGGER_VERSION,
+            true
+        );
+        wp_localize_script('rightblogger-dashboard-widget', 'rightbloggerAgentWidget', array(
+            'ajaxUrl'        => admin_url('admin-ajax.php'),
+            'nonce'          => wp_create_nonce('rightblogger_agent_widget'),
+            'confirmApprove' => __('Apply this to your live post? The current version is backed up so it can be undone.', 'rightblogger'),
+            'working'        => __('Working...', 'rightblogger'),
+            'failed'         => __('Could not reach the server. Try again.', 'rightblogger'),
+        ));
+    }
+
+    /**
+     * The box itself loads over AJAX so a slow or down RightBlogger never holds
+     * up the Dashboard.
+     */
+    public function render_dashboard_widget() {
+        echo '<div class="rightblogger-agent-widget" aria-live="polite"><p class="rightblogger-agent-muted">'
+            . esc_html__('Loading...', 'rightblogger')
+            . '</p></div>';
+    }
+
+    /**
+     * AJAX: load the box, or approve / dismiss / add a task, then return the
+     * re-rendered box. One endpoint so every reply is the same HTML.
+     */
+    public function ajax_agent_widget() {
+        check_ajax_referer('rightblogger_agent_widget', 'nonce');
+        if (!current_user_can('manage_options') || !$this->is_connected()) {
+            wp_send_json_error(array('message' => __('Not allowed.', 'rightblogger')), 403);
+        }
+
+        $op      = isset($_POST['op']) ? sanitize_key(wp_unslash($_POST['op'])) : 'load';
+        $notice  = null;
+        $prefill = '';
+
+        if (in_array($op, array('approve', 'dismiss', 'add_task'), true)) {
+            $payload = array('action' => $op);
+            if ($op === 'add_task') {
+                $payload['task'] = isset($_POST['task']) ? sanitize_text_field(wp_unslash($_POST['task'])) : '';
+            } else {
+                $raw            = isset($_POST['ids']) ? sanitize_text_field(wp_unslash($_POST['ids'])) : '';
+                $payload['ids'] = array_values(array_filter(array_map('absint', explode(',', $raw))));
+            }
+
+            $response = wp_remote_post(
+                RIGHTBLOGGER_API_URL . '/api/wordpress-plugin/agent',
+                array(
+                    // Approving writes back to this site through the plugin's
+                    // REST route, once per edit in the bundle.
+                    'timeout' => $op === 'approve' ? 90 : 15,
+                    'headers' => array(
+                        'X-Connection-Key' => $this->get_connection_key(),
+                        'Content-Type'     => 'application/json',
+                        'Accept'           => 'application/json',
+                    ),
+                    'body'    => wp_json_encode($payload),
+                )
+            );
+
+            $body = is_wp_error($response) ? null : json_decode(wp_remote_retrieve_body($response), true);
+            $ok   = !is_wp_error($response) && wp_remote_retrieve_response_code($response) === 200;
+
+            if ($ok) {
+                $notice = array(
+                    'type' => 'success',
+                    'text' => $op === 'approve'
+                        ? __('Applied to your site.', 'rightblogger')
+                        : ($op === 'dismiss' ? __('Dismissed.', 'rightblogger') : __('Task added. Site Agent works on it during its scheduled runs, and its edits follow your approval setting.', 'rightblogger')),
+                );
+            } else {
+                $message = is_array($body) && !empty($body['message']) ? $body['message']
+                    : (is_array($body) && !empty($body['error']) ? $body['error'] : __('Could not finish. Try again.', 'rightblogger'));
+                $notice = array('type' => 'error', 'text' => sanitize_text_field((string) $message));
+                // Keep a refused task in the box so it can be fixed, not retyped.
+                $prefill = $op === 'add_task' ? $payload['task'] : '';
+            }
+
+            delete_transient(self::TRANSIENT_AGENT_WIDGET);
+        }
+
+        wp_send_json_success(array('html' => $this->render_agent_widget_html($this->get_agent_widget_data(), $notice, $prefill)));
+    }
+
+    /**
+     * Pending suggestions and this week's changes, cached for 10 minutes.
+     * Failures aren't cached, so a blip doesn't blank the box for 10 minutes.
+     *
+     * @return array|null Null when RightBlogger couldn't be reached.
+     */
+    private function get_agent_widget_data() {
+        $cached = get_transient(self::TRANSIENT_AGENT_WIDGET);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $response = wp_remote_get(
+            RIGHTBLOGGER_API_URL . '/api/wordpress-plugin/agent',
+            array(
+                'timeout' => 10,
+                'headers' => array(
+                    'X-Connection-Key' => $this->get_connection_key(),
+                    'Accept'           => 'application/json',
+                ),
+            )
+        );
+        if (is_wp_error($response) || wp_remote_retrieve_response_code($response) !== 200) {
+            return null;
+        }
+        $body = json_decode(wp_remote_retrieve_body($response), true);
+        if (!is_array($body)) {
+            return null;
+        }
+
+        set_transient(self::TRANSIENT_AGENT_WIDGET, $body, 10 * MINUTE_IN_SECONDS);
+        return $body;
+    }
+
+    /**
+     * Render the box. Every value from the API is escaped here.
+     */
+    private function render_agent_widget_html($data, $notice, $prefill = '') {
+        $brand      = $this->get_branding();
+        $hide_links = !empty($brand['white_label']) && !empty($brand['hide_dashboard_links']);
+        $project_id = intval(get_option(self::OPTION_PROJECT_ID));
+        $review_url = RIGHTBLOGGER_API_URL . '/tool/agent?projectId=' . $project_id;
+
+        ob_start();
+
+        if ($notice) {
+            printf(
+                '<div class="notice notice-%s inline"><p>%s</p></div>',
+                esc_attr($notice['type'] === 'success' ? 'success' : 'error'),
+                esc_html($notice['text'])
+            );
+        }
+
+        if (!is_array($data)) {
+            echo '<p>' . esc_html__('Could not load Site Agent right now.', 'rightblogger') . '</p>';
+            echo '<p><button type="button" class="button" data-rb-op="load">' . esc_html__('Try again', 'rightblogger') . '</button></p>';
+            return ob_get_clean();
+        }
+
+        $pending       = isset($data['pending']) && is_array($data['pending']) ? $data['pending'] : array();
+        $pending_count = isset($data['pendingCount']) ? intval($data['pendingCount']) : count($pending);
+        $recent        = isset($data['recent']) && is_array($data['recent']) ? $data['recent'] : array();
+        $recent_count  = isset($data['recentCount']) ? intval($data['recentCount']) : count($recent);
+        $can_run       = !empty($data['canRun']);
+
+        if (empty($pending)) {
+            // Not runnable: the reason is the whole message, so no queue heading over it.
+            $empty = $can_run || empty($data['reason'])
+                ? __('All caught up. New suggestions show up here after each run.', 'rightblogger')
+                : (string) $data['reason'];
+            echo '<p class="rightblogger-agent-muted">' . esc_html($empty) . '</p>';
+        } else {
+            echo '<h3 class="rightblogger-agent-heading">' . esc_html__('Waiting for your review', 'rightblogger') . '</h3>';
+            echo '<ul class="rightblogger-agent-list">';
+            foreach ($pending as $item) {
+                if (!is_array($item) || empty($item['ids']) || !is_array($item['ids'])) {
+                    continue;
+                }
+                $ids   = implode(',', array_map('absint', $item['ids']));
+                $title = !empty($item['title']) ? (string) $item['title']
+                    : (!empty($item['url']) ? (string) $item['url'] : __('Untitled post', 'rightblogger'));
+                echo '<li class="rightblogger-agent-item">';
+                if (!empty($item['url'])) {
+                    printf('<a class="rightblogger-agent-title" href="%s" target="_blank" rel="noopener">%s</a>', esc_url($item['url']), esc_html($title));
+                } else {
+                    printf('<span class="rightblogger-agent-title">%s</span>', esc_html($title));
+                }
+                if (!empty($item['summary'])) {
+                    echo '<p class="rightblogger-agent-summary">' . esc_html((string) $item['summary']) . '</p>';
+                }
+                printf(
+                    '<p class="rightblogger-agent-actions"><button type="button" class="button button-primary button-small" data-rb-op="approve" data-rb-ids="%1$s">%2$s</button> <button type="button" class="button button-small" data-rb-op="dismiss" data-rb-ids="%1$s">%3$s</button></p>',
+                    esc_attr($ids),
+                    esc_html__('Approve', 'rightblogger'),
+                    esc_html__('Dismiss', 'rightblogger')
+                );
+                echo '</li>';
+            }
+            echo '</ul>';
+            if ($pending_count > count($pending)) {
+                $more = sprintf(
+                    /* translators: %d: Number of further suggestions. */
+                    _n('%d more waiting', '%d more waiting', $pending_count - count($pending), 'rightblogger'),
+                    $pending_count - count($pending)
+                );
+                echo $hide_links
+                    ? '<p class="rightblogger-agent-muted">' . esc_html($more) . '</p>'
+                    : '<p><a href="' . esc_url($review_url) . '" target="_blank" rel="noopener">' . esc_html($more) . '</a></p>';
+            }
+        }
+
+        if (!empty($recent)) {
+            printf(
+                '<h3 class="rightblogger-agent-heading">%s</h3>',
+                esc_html(sprintf(
+                    /* translators: %d: Number of changes Site Agent made in the last 7 days. */
+                    _n('%d change this week', '%d changes this week', $recent_count, 'rightblogger'),
+                    $recent_count
+                ))
+            );
+            echo '<ul class="rightblogger-agent-recent">';
+            foreach ($recent as $change) {
+                if (!is_array($change) || empty($change['description'])) {
+                    continue;
+                }
+                // Escaped inline so Plugin Check's output sniff can see it.
+                if (!empty($change['url'])) {
+                    printf('<li><a href="%s" target="_blank" rel="noopener">%s</a></li>', esc_url($change['url']), esc_html((string) $change['description']));
+                } else {
+                    echo '<li>' . esc_html((string) $change['description']) . '</li>';
+                }
+            }
+            echo '</ul>';
+        }
+
+        if ($can_run) {
+            echo '<h3 class="rightblogger-agent-heading">' . esc_html__('Ask Site Agent', 'rightblogger') . '</h3>';
+            printf(
+                '<form class="rightblogger-agent-task" data-rb-op="add_task"><input type="text" name="task" class="regular-text" maxlength="1000" value="%s" placeholder="%s" aria-label="%s" /> <button type="submit" class="button">%s</button></form>',
+                esc_attr($prefill),
+                esc_attr__('Add internal links to my newest post', 'rightblogger'),
+                esc_attr__('Task for Site Agent', 'rightblogger'),
+                esc_html__('Add task', 'rightblogger')
+            );
+        }
+
+        if (!$hide_links) {
+            echo '<p class="rightblogger-agent-footer"><a href="' . esc_url($review_url) . '" target="_blank" rel="noopener">' . esc_html__('Open full review', 'rightblogger') . '</a></p>';
+        }
+
+        return ob_get_clean();
     }
 
     /**

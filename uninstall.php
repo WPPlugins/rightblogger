@@ -20,6 +20,7 @@ delete_option('rightblogger_connected_at');
 delete_option('rightblogger_indexnow_key');
 delete_option('rightblogger_branding');
 delete_option('rightblogger_studio_block_enabled');
+delete_option('rightblogger_dashboard_widget_enabled');
 delete_option('rightblogger_notice_dismissed');
 
 // Delete transients. rightblogger_update_check is the self-hosted build's
@@ -27,6 +28,7 @@ delete_option('rightblogger_notice_dismissed');
 delete_transient('rightblogger_update_check');
 delete_transient('rightblogger_studio_tools');
 delete_transient('rightblogger_conn_status');
+delete_transient('rightblogger_agent_widget');
 
 // Connect state tokens are user options, stored per site under the blog prefix.
 global $wpdb;
