@@ -3,7 +3,7 @@
  * Plugin Name: RightBlogger
  * Plugin URI: https://rightblogger.com/wordpress
  * Description: Connect your WordPress site to RightBlogger to publish AI-generated content directly.
- * Version: 1.6.5
+ * Version: 1.6.6
  * Author: RightBlogger
  * Author URI: https://rightblogger.com
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('RIGHTBLOGGER_VERSION', '1.6.5');
+define('RIGHTBLOGGER_VERSION', '1.6.6');
 define('RIGHTBLOGGER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RIGHTBLOGGER_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -102,6 +102,8 @@ class RightBlogger_Connect {
         add_action('admin_init', array($this, 'handle_dismiss_notice'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_admin_scripts'));
         add_action('rest_api_init', array($this, 'register_rest_routes'));
+        // Last, so it runs after a "REST API for logged-in users only" filter.
+        add_filter('rest_authentication_errors', array($this, 'allow_keyed_rest_requests'), PHP_INT_MAX);
 
         // Gutenberg "RightBlogger Tool" block (Tool Studio embed picker)
         add_action('init', array($this, 'register_blocks'));
@@ -2241,6 +2243,32 @@ class RightBlogger_Connect {
             'limit'   => $limit,
             'results' => $results,
         ));
+    }
+
+    /**
+     * Security plugins and snippets that limit the REST API to logged-in users
+     * (Nov 2026: gohomoney.com) answer every call from RightBlogger with
+     * rest_not_logged_in before verify_api_request runs, so publishing fails
+     * however often the site reconnects. Clear that error only for our own
+     * routes, and only when the request carries this site's connection key:
+     * the key is the same proof verify_api_request checks, so this lets in
+     * nothing a logged-out visitor could not already reach without it.
+     */
+    public function allow_keyed_rest_requests($result) {
+        // Only the logged-in lock. Any other block (IP ban, rate limit) stays.
+        if (!is_wp_error($result) || $result->get_error_code() !== 'rest_not_logged_in') {
+            return $result;
+        }
+        $route = isset($GLOBALS['wp']->query_vars['rest_route']) ? (string) $GLOBALS['wp']->query_vars['rest_route'] : '';
+        if (strpos(ltrim($route, '/'), 'rightblogger/v1/') !== 0) {
+            return $result;
+        }
+        $key = isset($_SERVER['HTTP_X_RIGHTBLOGGER_KEY']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_X_RIGHTBLOGGER_KEY'])) : '';
+        $stored_key = $this->get_connection_key();
+        if ($key === '' || empty($stored_key) || !hash_equals((string) $stored_key, $key)) {
+            return $result;
+        }
+        return null;
     }
 
     /**
