@@ -2,9 +2,9 @@
 Contributors: someguy9
 Tags: ai writer, autoblogging, seo, internal links, content automation
 Requires at least: 5.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6.6
+Stable tag: 1.6.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -121,6 +121,9 @@ No data is sent to RightBlogger until you explicitly connect your site. Disconne
 This service is provided by RightBlogger: [Terms of Service](https://rightblogger.com/terms), [Privacy Policy](https://rightblogger.com/privacy-policy).
 
 == Changelog ==
+
+= 1.6.7 =
+* New: Post excerpts sent by RightBlogger keep their formatting (headings, paragraphs, bold text and links) instead of arriving as plain text. Set them up under Content Defaults > Excerpt instructions in RightBlogger.
 
 = 1.6.6 =
 * Fixed: Publishing no longer fails with "You are not currently logged in" when a security plugin or code snippet limits the WordPress REST API to logged-in users. Requests from RightBlogger that carry your site's connection key now get through. Every other security block still applies.

@@ -3,7 +3,7 @@
  * Plugin Name: RightBlogger
  * Plugin URI: https://rightblogger.com/wordpress
  * Description: Connect your WordPress site to RightBlogger to publish AI-generated content directly.
- * Version: 1.6.6
+ * Version: 1.6.7
  * Author: RightBlogger
  * Author URI: https://rightblogger.com
  * License: GPL v2 or later
@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Plugin constants
-define('RIGHTBLOGGER_VERSION', '1.6.6');
+define('RIGHTBLOGGER_VERSION', '1.6.7');
 define('RIGHTBLOGGER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('RIGHTBLOGGER_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -1996,7 +1996,7 @@ class RightBlogger_Connect {
         }
 
         if (array_key_exists('excerpt', $params)) {
-            $post_data['post_excerpt'] = sanitize_textarea_field((string) $params['excerpt']);
+            $post_data['post_excerpt'] = wp_kses_post((string) $params['excerpt']);
         }
 
         if (array_key_exists('slug', $params) && $params['slug'] !== '') {
@@ -2392,7 +2392,7 @@ class RightBlogger_Connect {
 
         // Handle excerpt
         if (!empty($params['excerpt'])) {
-            $post_data['post_excerpt'] = sanitize_textarea_field($params['excerpt']);
+            $post_data['post_excerpt'] = wp_kses_post($params['excerpt']);
         }
 
         // Handle slug
